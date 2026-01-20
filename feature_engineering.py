@@ -1,107 +1,75 @@
 """
-baseline_model.py
+feature_engineering.py
 
-Baseline regression model to predict total_lift.
-Handles missing values via an imputer inside a sklearn Pipeline.
-
-Works for:
-    - v1: train_v1.csv / test_v1.csv
-    - v2: train_v2.csv / test_v2.csv
+Compute total_lift and create train/test splits
+for both dataset versions v1 (raw) and v2 (cleaned).
 
 Usage:
-    py -3.11 baseline_model.py --version v1
-    py -3.11 baseline_model.py --version v2
+    py -3.11 feature_engineering.py --version v1
+    py -3.11 feature_engineering.py --version v2
 """
 
 from __future__ import annotations
 
 import argparse
-import json
-import pickle
-from typing import List
+from typing import Tuple
 
-import numpy as np
 import pandas as pd
-from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_squared_error, r2_score
-from sklearn.pipeline import Pipeline
+from sklearn.model_selection import train_test_split
 
-MODEL_PATH_TEMPLATE = "baseline_model_{version}.pkl"
-METRICS_PATH_TEMPLATE = "metrics_{version}.json"
+RANDOM_STATE = 42
+TEST_SIZE = 0.2
 
 
-def train_and_evaluate(version: str) -> None:
-    """Train and evaluate a baseline regression model."""
-    train_df = pd.read_csv(f"train_{version}.csv")
-    test_df = pd.read_csv(f"test_{version}.csv")
+def load_dataset(version: str) -> Tuple[pd.DataFrame, str]:
+    if version == "v1":
+        path = "athletes_raw.csv"
+    elif version == "v2":
+        path = "athletes_v2.csv"
+    else:
+        raise ValueError("version must be 'v1' or 'v2'")
 
-    # Drop rows with missing target (cannot train with NaN y)
-    original_train_rows = len(train_df)
-    original_test_rows = len(test_df)
-    train_df = train_df.dropna(subset=["total_lift"])
-    test_df = test_df.dropna(subset=["total_lift"])
+    df = pd.read_csv(path)
+    return df, path
 
-    feature_cols: List[str] = ["age", "weight", "height"]
 
-    X_train = train_df[feature_cols]
-    y_train = train_df["total_lift"]
+def add_total_lift(df: pd.DataFrame) -> pd.DataFrame:
+    # Assume these columns exist in both versions
+    df["total_lift"] = df["deadlift"] + df["candj"] + df["snatch"]
+    return df
 
-    X_test = test_df[feature_cols]
-    y_test = test_df["total_lift"]
 
-    pipeline = Pipeline(
-        steps=[
-            ("imputer", SimpleImputer(strategy="median")),
-            ("model", LinearRegression()),
-        ],
+def split_and_save(df: pd.DataFrame, version: str) -> None:
+    train_df, test_df = train_test_split(
+        df, test_size=TEST_SIZE, random_state=RANDOM_STATE
     )
 
-    pipeline.fit(X_train, y_train)
+    train_path = f"train_{version}.csv"
+    test_path = f"test_{version}.csv"
 
-    y_pred = pipeline.predict(X_test)
+    train_df.to_csv(train_path, index=False)
+    test_df.to_csv(test_path, index=False)
 
-    rmse = float(np.sqrt(mean_squared_error(y_test, y_pred)))
-    r2 = float(r2_score(y_test, y_pred))
-
-    metrics = {
-        "version": version,
-        "rmse": rmse,
-        "r2": r2,
-        "n_train": int(len(X_train)),
-        "n_test": int(len(X_test)),
-        "features": feature_cols,
-        "missing_value_strategy": "median_imputation",
-        "dropped_train_rows_missing_y": int(
-            original_train_rows - len(train_df),
-        ),
-        "dropped_test_rows_missing_y": int(
-            original_test_rows - len(test_df),
-        ),
-    }
-
-    print(json.dumps(metrics, indent=2))
-
-    metrics_path = METRICS_PATH_TEMPLATE.format(version=version)
-    model_path = MODEL_PATH_TEMPLATE.format(version=version)
-
-    with open(metrics_path, "w", encoding="utf-8") as f:
-        json.dump(metrics, f, indent=2)
-
-    with open(model_path, "wb") as f:
-        pickle.dump(pipeline, f)
+    print(f"Saved {train_path} and {test_path}")
 
 
 def main() -> None:
-    """Parse arguments and run training."""
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--version",
-        choices=["v1", "v2"],
-        required=True,
-    )
+    parser.add_argument("--version", choices=["v1", "v2"], required=True)
     args = parser.parse_args()
-    train_and_evaluate(args.version)
+
+    df, _ = load_dataset(args.version)
+    df = add_total_lift(df)
+
+    # Optional: drop weird index columns if present
+    df = df.loc[:, ~df.columns.str.contains(r"^Unnamed")]
+
+    # Save full features if you want (versioned)
+    features_path = f"athletes_features_{args.version}.csv"
+    df.to_csv(features_path, index=False)
+    print(f"Saved {features_path}")
+
+    split_and_save(df, args.version)
 
 
 if __name__ == "__main__":
