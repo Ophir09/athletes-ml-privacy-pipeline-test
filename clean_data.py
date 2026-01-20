@@ -101,6 +101,8 @@ def clean_survey(df: pd.DataFrame) -> pd.DataFrame:
 def impute_numeric_with_median(df: pd.DataFrame) -> pd.DataFrame:
     numeric_cols = df.select_dtypes(include=["number"]).columns
     for col in numeric_cols:
+        if col == "athlete_id":
+            continue
         median_val = df[col].median()
         df[col] = df[col].fillna(median_val)
     return df
