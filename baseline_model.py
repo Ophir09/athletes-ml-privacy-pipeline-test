@@ -36,11 +36,9 @@ def train_and_evaluate(version: str) -> None:
     train_df = pd.read_csv(f"train_{version}.csv")
     test_df = pd.read_csv(f"test_{version}.csv")
 
-
-    # Drop rows with missing target (cannot train with NaN y)
+    """Drop rows with missing target (cannot train with NaN y)"""
     train_df = train_df.dropna(subset=["total_lift"])
     test_df = test_df.dropna(subset=["total_lift"])
-
 
     feature_cols: List[str] = ["age", "weight", "height"]
 
@@ -74,8 +72,6 @@ def train_and_evaluate(version: str) -> None:
         "features": feature_cols,
         "missing_value_strategy": "median_imputation",
     }
-
-
 
     print(json.dumps(metrics, indent=2))
 
