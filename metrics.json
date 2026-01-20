@@ -1,0 +1,12 @@
+{
+  "rmse": 53.59536596529735,
+  "r2": 0.9257098972081818,
+  "features": [
+    "age",
+    "weight",
+    "height",
+    "strength_per_bodyweight"
+  ],
+  "n_train": 24023,
+  "n_test": 6006
+}
