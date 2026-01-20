@@ -112,7 +112,7 @@ def main() -> None:
     df = drop_irrelevant_columns(df)
     df = remove_outliers(df)
     df = clean_survey(df)
-    #df = impute_numeric_with_median(df)
+    df = impute_numeric_with_median(df)
 
     df.to_csv(CLEAN_PATH, index=False)
     print(f"Saved cleaned v2 dataset to {CLEAN_PATH}")
