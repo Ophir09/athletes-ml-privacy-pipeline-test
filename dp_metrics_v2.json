@@ -1,0 +1,9 @@
+{
+  "rmse": 152.1639612186473,
+  "epsilon": 0.9029238509169475,
+  "delta": 1e-05,
+  "noise_multiplier": 1.1,
+  "batch_size": 64,
+  "epochs": 10,
+  "n": 24023
+}
