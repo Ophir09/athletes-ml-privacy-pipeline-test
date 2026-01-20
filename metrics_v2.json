@@ -1,0 +1,13 @@
+{
+  "version": "v2",
+  "rmse": 146.3298006882693,
+  "r2": 0.4462139139324165,
+  "n_train": 24023,
+  "n_test": 6006,
+  "features": [
+    "age",
+    "weight",
+    "height"
+  ],
+  "missing_value_strategy": "median_imputation"
+}
