@@ -13,19 +13,19 @@ import numpy as np
 import pandas as pd
 import tensorflow as tf
 from tensorflow.keras import layers, models
-from tensorflow_privacy.privacy.optimizers.dp_optimizer_keras import DPKerasSGDOptimizer
+from tensorflow_privacy.privacy.optimizers.dp_optimizer_keras import (
+    DPKerasSGDOptimizer,
+)
 from tensorflow_privacy.privacy.analysis.compute_dp_sgd_privacy_lib import (
     compute_dp_sgd_privacy,
 )
-
-
-
 TRAIN_PATH = "train_v2.csv"
 TEST_PATH = "test_v2.csv"
 DP_METRICS_PATH = "dp_metrics_v2.json"
 
 
 def load_data():
+
     train_df = pd.read_csv(TRAIN_PATH)
     test_df = pd.read_csv(TEST_PATH)
 
@@ -75,27 +75,31 @@ def main() -> None:
         reduction=tf.keras.losses.Reduction.NONE,
     )
 
-    model.compile(loss=per_example_loss, 
-                  optimizer=optimizer, metrics=["mae"],
+    model.compile(
+        loss=per_example_loss,
+        optimizer=optimizer,
+        metrics=["mae"],
     )
 
+    train_ds = (
+        tf.data.Dataset.from_tensor_slices((X_train, y_train))
+        .shuffle(
+            buffer_size=len(X_train),
+            reshuffle_each_iteration=True,
+        )
+        .batch(batch_size, drop_remainder=True)
+    )
 
-    train_ds = (tf.data.Dataset.from_tensor_slices((X_train, y_train))
-                .shuffle(buffer_size=len(X_train), reshuffle_each_iteration=True)
-                .batch(batch_size, drop_remainder=True)
-                )
-    
-    val_ds = (tf.data.Dataset.from_tensor_slices((X_test, y_test))
-        .batch(batch_size, drop_remainder=True))
-
-
+    val_ds = (
+        tf.data.Dataset.from_tensor_slices((X_test, y_test))
+        .batch(batch_size, drop_remainder=True)
+    )
 
     model.fit(
         train_ds,
         epochs=epochs,
         verbose=2,
     )
-
 
     # Evaluate
     y_pred = model.predict(val_ds)
@@ -111,7 +115,6 @@ def main() -> None:
         epochs=epochs,
         delta=delta,
     )
-
 
     dp_metrics = {
         "rmse": rmse,
