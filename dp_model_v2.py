@@ -11,6 +11,7 @@ import json
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import r2_score
 import tensorflow as tf
 from tensorflow.keras import layers, models
 from tensorflow_privacy.privacy.optimizers.dp_optimizer_keras import (
@@ -106,6 +107,7 @@ def main() -> None:
     y_test_eval = y_test[: len(y_pred)]
     mse = float(np.mean((y_pred.flatten() - y_test_eval) ** 2))
     rmse = float(np.sqrt(mse))
+    r2 = float(r2_score(y_test_eval, y_pred.flatten()))
 
     # Compute epsilon
     epsilon, _ = compute_dp_sgd_privacy(
@@ -118,6 +120,7 @@ def main() -> None:
 
     dp_metrics = {
         "rmse": rmse,
+        "r2": r2,
         "epsilon": float(epsilon),
         "delta": delta,
         "noise_multiplier": noise_multiplier,
